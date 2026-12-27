@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from niphlem.models import RetroicorPhysio
+from niphlem.models import HVPhysio, RetroicorPhysio, RVPhysio
 
 
 class TestPhysio(RetroicorPhysio):
@@ -162,3 +162,24 @@ def test_columns_param():
         test_single.compute_regressors(signal, time_scan)[:, 0],
         signal[:, 0] - signal[:, 0].mean()
         )
+
+
+@pytest.mark.parametrize("model, kwargs", [
+    (RVPhysio, {}),
+    (HVPhysio, {"delta": 5, "peak_correct": False}),
+])
+def test_variation_window(model, kwargs):
+    rate = 20
+    t = np.arange(0, 60, 1 / rate)
+    signal = np.sin(2 * np.pi * t + np.sin(t))
+    scans = np.arange(0, 60, 1.5)
+    params = dict(physio_rate=rate, t_r=1.5, **kwargs)
+
+    def regressors(**window):
+        return model(**params, **window).compute_regressors(signal, scans)
+
+    expected = regressors(time_window=4.5)
+    assert np.isfinite(expected).all()
+    assert not np.allclose(expected, regressors(time_window=6.0))
+    np.testing.assert_allclose(regressors(), expected)
+    np.testing.assert_allclose(regressors(time_window=None), expected)

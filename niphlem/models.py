@@ -347,9 +347,9 @@ class RVPhysio(BasePhysio):
         This is needed for filtering to define the nyquist frequency.
     t_r : float
         Repetition time for the scanner (the usual T_R) in secs.
-    time_window : float
-        Time window (in secs) around the T_R from which computing variations
-        (standard deviation of signal). The default is 6 secs.
+    time_window : float or None, optional
+        Width in seconds of the centered window for the signal's standard
+        deviation. If None, use 3 * t_r (6 seconds when t_r is 2).
     transform : {"demean", "zscore", "abs"}, optional
         Transform data before filtering. The default is "demean".
     high_pass : float, optional
@@ -369,7 +369,7 @@ class RVPhysio(BasePhysio):
                  *,
                  physio_rate,
                  t_r,
-                 time_window=6.0,
+                 time_window=None,
                  transform="demean",
                  high_pass=None,
                  low_pass=None,
@@ -417,11 +417,12 @@ class RVPhysio(BasePhysio):
         N = len(time_scan)
         rv_values = np.zeros(N)
 
+        window = 3 * self.t_r if self.time_window is None else self.time_window
         for ii in range(N):
 
             # TODO: See border effects and maybe a way to optimize this
-            t_i = time_scan[ii] - self.time_window/2.
-            t_f = time_scan[ii] + self.time_window/2.
+            t_i = time_scan[ii] - window / 2
+            t_f = time_scan[ii] + window / 2
 
             if t_i < time_physio[0]:
                 t_i = time_physio[0]
@@ -466,9 +467,10 @@ class HVPhysio(BasePhysio):
     peak_rise: float
         relative height with respect to the 20th tallest events in signal
         to consider events as peak.
-    time_window : float
-        Time window (in secs) around the T_R from which computing variations
-        (time differences between signal events ). The default is 6 secs.
+    time_window : float or None, optional
+        Width in seconds of the centered window for measuring peak intervals.
+        If None, use 3 * t_r (6 seconds when t_r is 2). For short TRs, set a
+        longer window explicitly if too few peaks fall within each window.
     transform : {"demean", "zscore", "abs"}, optional
         Transform data before filtering. The default is "demean".
     high_pass : float, optional
@@ -493,7 +495,7 @@ class HVPhysio(BasePhysio):
                  t_r,
                  delta,
                  peak_rise=0.5,
-                 time_window=6.0,
+                 time_window=None,
                  transform="demean",
                  high_pass=None,
                  low_pass=None,
@@ -558,10 +560,11 @@ class HVPhysio(BasePhysio):
         N = len(time_scan)
 
         hv_values = np.zeros(N)
+        window = 3 * self.t_r if self.time_window is None else self.time_window
         for ii in range(N):
             # TODO: See border effects and maybe a way to optimize this
-            t_i = time_scan[ii] - self.time_window/2
-            t_f = time_scan[ii] + self.time_window/2
+            t_i = time_scan[ii] - window / 2
+            t_f = time_scan[ii] + window / 2
 
             if t_i < time_physio[0]:
                 t_i = time_physio[0]
